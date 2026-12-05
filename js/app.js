@@ -1,7 +1,11 @@
 import { drawOrrery, planetAge } from './orrery.js';
-const KEY='dayversary.v1', MS=864e5, MAXD=40200;
+import { toUTC as utc, todayUTC, lastDay, lifeYearFn } from './dates.js';
+import { candidates, mergeByDay, PLANETS } from './milestones.js';
+import { curate } from './curate.js';
+const KEY='dayversary.v1', MS=864e5;
 const SAMPLE='1993-06-15';
-const PL=[['Mercury',87.969,25,'#c9c2b8'],['Venus',224.701,10,'#f6cf86'],['Mars',686.98,1,'#ff6b4a'],['Jupiter',4332.59,1,'#e3ad74'],['Saturn',10759.22,1,'#f3dc9a'],['Uranus',30688.5,1,'#8fe3ec']];
+const CAPS=s=>s[0].toUpperCase()+s.slice(1);
+const PL=PLANETS.map(p=>[CAPS(p.id),p.period,1,p.color]);
 const CATS={thousands:'Thousands',sequences:'Sequences',planets:'Planet birthdays'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,29 +17,12 @@ let st={bd:null,cats:{thousands:true,sequences:true,planets:true},nUp:12};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st.bd=s.bd||null;if(s.cats)st.cats={...st.cats,...s.cats}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({bd:st.bd,cats:st.cats}))}catch(e){}};
 
-const utc=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
-const todayUTC=()=>{const t=new Date();return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())};
 const yrs=d=>(d/365.2425).toFixed(1);
-
-function gen(){
-  const out=[];const add=(d,label,cat,tier)=>{if(d>0&&d<=MAXD)out.push({d,label,cat,tier})};
-  add(100,'100 days','thousands',1);add(500,'500 days','thousands',1);
-  for(let d=1000;d<=MAXD;d+=1000)add(d,nf.format(d)+' days','thousands',d%10000==0?3:d%5000==0?2:1);
-  for(const len of[4,5])for(let a=1;a+len-1<=9;a++){
-    let up='',dn='';for(let i=0;i<len;i++){up+=a+i;dn+=a+len-1-i}
-    add(+up,'Counting up: '+up,'sequences',len==5?3:2);
-    add(+dn,'Counting down: '+dn,'sequences',len==5?3:1);
-  }
-  for(let k=1;k<=9;k++){add(1111*k,'All '+k+'s: '+1111*k,'sequences',1);add(11111*k,'All '+k+'s: '+11111*k,'sequences',3)}
-  for(const[name,per,step]of PL)for(let n=step;n*per<=MAXD;n+=step){
-    const t=name=='Saturn'||name=='Uranus'?3:name=='Jupiter'||(name=='Mars'&&n%10==0)?2:1;
-    add(Math.round(n*per),ord(n)+' '+name+' birthday','planets',t);
-  }
-  const m=new Map();
-  for(const x of out){const g=m.get(x.d);if(g){if(!g.labels.includes(x.label))g.labels.push(x.label);g.cats.add(x.cat);g.tier=Math.max(g.tier,x.tier)}else m.set(x.d,{d:x.d,labels:[x.label],cats:new Set([x.cat]),tier:x.tier})}
-  return[...m.values()].sort((a,b)=>a.d-b.d);
+const ALN={birthSky:'Back to your birth sky',grand:'Grand alignment',five:'Five-planet line-up'};
+const label=c=>c.kind=='days100'?'100 days':c.kind=='planet'?ord(c.n)+' '+CAPS(c.planet)+' birthday':c.kind=='align'?ALN[c.align]:c.kind=='seqUp'?'Counting up: '+c.day:c.kind=='seqDown'?'Counting down: '+c.day:c.kind=='repdigit'?'All '+String(c.day)[0]+'s: '+c.day:nf.format(c.day)+' days';
+function picks(bd){
+  return curate(mergeByDay(candidates(lastDay(bd)),st.cats),lifeYearFn(bd)).map(e=>({d:e.day,labels:e.items.map(label),tier:e.star?3:1}));
 }
-const ALL=gen();
 
 function rowHTML(x,b,now){
   const date=new Date(b+x.d*MS),diff=x.d-now;
@@ -53,7 +40,7 @@ function render(){
   $('count').textContent=now>=0?nf.format(now):'—';
 
   $('chips').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${!!st.cats[k]}">${v}</button>`).join('');
-  const vis=ALL.filter(x=>[...x.cats].some(c=>st.cats[c]));
+  const vis=picks(bd);
   const up=vis.filter(x=>x.d>=now),past=vis.filter(x=>x.d<now).reverse();
 
   const nx=$('next');
@@ -83,24 +70,9 @@ function drawOrb(){
 }
 const ro=new ResizeObserver(drawOrb);ro.observe(orb);
 
-function ics(){
-  if(!st.bd)return'';
-  const b=utc(st.bd),now=Math.round((todayUTC()-b)/MS);
-  const ds=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,'');
-  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-  const ev=ALL.filter(x=>x.d>=now&&[...x.cats].some(c=>st.cats[c])).slice(0,150).map(x=>{const t=b+x.d*MS;
-    return['BEGIN:VEVENT','UID:dv-'+st.bd+'-'+x.d+'@dayversary','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ds(t),'DTEND;VALUE=DATE:'+ds(t+MS),'SUMMARY:Dayversary: '+x.labels.join(' / ').replace(/[,;]/g,' '),'DESCRIPTION:Day '+x.d+' of your life','END:VEVENT'].join('\r\n')});
-  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dayversary//EN',...ev,'END:VCALENDAR'].join('\r\n');
-}
-
 $('f').addEventListener('submit',e=>{e.preventDefault();const v=$('bd').value;if(!v)return;st.bd=v;st.nUp=12;save();render()});
 $('clr').addEventListener('click',()=>{st.bd=null;try{localStorage.removeItem(KEY)}catch(e){}render()});
 $('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;st.cats[c.dataset.k]=!st.cats[c.dataset.k];save();render()});
 $('moreUp').addEventListener('click',()=>{st.nUp+=24;render()});
-$('ics').addEventListener('click',()=>{
-  const n=$('icsNote');if(!st.bd){n.textContent='Save your birthdate first.';return}
-  try{const u=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'}));const a=document.createElement('a');a.href=u;a.download='dayversaries.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);n.textContent='If no download started, this preview blocks downloads. It works once the page is on your own site.'}
-  catch(e){n.textContent='Downloads are blocked here. It works once the page is on your own site.'}
-});
 window.addEventListener('focus',render);
 render();
