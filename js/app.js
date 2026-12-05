@@ -132,7 +132,7 @@ function render() {
   // title + count
   const title = p.name ? t('titleName', { name: p.name }) : t('titleYou');
   $('title').textContent = title;
-  document.title = `${p.name ? title + ' · ' : ''}Dayversary`;
+  document.title = `${p.name ? title + ' · ' : ''}${t('brand')}`;
   $('todayPre').textContent = p.name ? t('todayName', { name: p.name }) : t('todayYou');
   $('count').textContent = i18n.num(now);
 
@@ -301,7 +301,7 @@ function openSheet(day) {
 async function act(kind, day) {
   const p = person();
   const ev = eventOf(entryForDay(p.birth, day), p);
-  const filename = `dayversary-${day}.ics`;
+  const filename = `${i18n.lang === 'pt' ? 'diaversario' : 'dayversary'}-${day}.ics`;
   if (kind === 'ics') {
     const r = await deliverIcs(icsText(ev), filename, plat);
     if (r === 'downloaded') toast(t('icsDone'));
@@ -364,7 +364,7 @@ $('sharePage').addEventListener('click', async () => {
   const p = person();
   const url = personURL(p);
   const title = p.name ? t('titleName', { name: p.name }) : t('titleYou');
-  const r = await shareLink({ title: `${title} · Dayversary`, text: t('shareText', { title }), url });
+  const r = await shareLink({ title: `${title} · ${t('brand')}`, text: t('shareText', { title }), url });
   if (r === 'copied') toast(t('copied'));
   else if (r === 'failed') prompt(t('copyFail'), url);
 });

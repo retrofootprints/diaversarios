@@ -48,7 +48,8 @@ All paths are relative, so the site works under any repo name. The only absolute
 
 - **Alignment days are computed, not hard-coded.** The scan gives *back to your birth sky* = day **11,696** (PLAN says ~11,698), *grand alignment* = **14,023** (exact) and *five-planet line-up* = **16,344** (PLAN says ~16,342). All three still meet the plan's limits (≤ 22°, < 7°, ≤ 22°). The tests allow ±3 days for the two approximate ones.
 - **Curated list:** it matches PLAN.md Appendix A exactly with 365.2425-day years. With real calendar birthdays, the three snapshot birthdates (1993-06-15, 2000-02-29, 1980-01-01) produce exactly the same years.
-- **Portuguese name phrasing:** "Dayversários de Ana" instead of "da Ana", because the app can't know whether a name needs *da* or *do*.
+- **Portuguese name:** the word is *diaversário* and the brand shows as *Diaversário* in Portuguese. Technical IDs (storage key, calendar UID, PRODID) stay `dayversary`.
+- **Portuguese name phrasing:** "Diaversários de Ana" instead of "da Ana", because the app can't know whether a name needs *da* or *do*.
 - **Earth in the orrery:** Earth is drawn and listed in the legend, because the alignments include it.
 
 ## Device test results
