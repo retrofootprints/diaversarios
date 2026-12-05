@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dayversary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,600&display=swap">
+<style>
+/* VOICE: playful, celebratory, but precise like an almanac
+   IDEA: a pocket orrery — your life drawn as orbits around the sun
+   PICTURE: live orbit diagram, each planet at your current point in its year
+   COLOUR and TYPE: ultramarine field, sun yellow accent, white; Unbounded + DM Sans
+   LAYOUT: blue hero band with countdown + orrery, then a timeline list below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5ff,#090c26);--ink:light-dark(#10153a,#eceeff);--mut:light-dark(#5a5f86,#a3a8d6);--line:light-dark(#dcdff5,#232860);--card:light-dark(#fff,#11163a);--blue:light-dark(#2a36d4,#18208f);--sun:#ffd23f;--hot:#ff6b4a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Unbounded,system-ui,sans-serif;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,input{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--blue);color:#fff}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.brand{font-family:Unbounded;font-weight:700;font-size:18px;display:flex;gap:10px;align-items:center;margin-bottom:28px}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 5px #ffd23f40}
+.today{font-size:17px;opacity:.85;margin:0 0 6px}
+.today b{font-family:Unbounded;font-size:clamp(32px,6vw,52px);display:block;opacity:1;color:#fff;letter-spacing:-.01em}
+.next{background:#ffffff14;border:1px solid #ffffff30;border-radius:18px;padding:20px;margin:22px 0}
+.next.party{background:var(--sun);color:#10153a;border-color:var(--sun)}
+.next small{font-size:14px;opacity:.8;display:block}
+.next .big{font-size:clamp(24px,3.4vw,32px);margin:6px 0}
+.next p{margin:4px 0 0}
+.form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.form label{display:grid;gap:4px;font-size:14px;flex:1 1 180px}
+.form input{min-height:44px;border-radius:12px;border:0;padding:8px 12px;background:#fff;color:#10153a;width:100%}
+.btn{min-height:44px;border-radius:12px;border:0;padding:8px 16px;background:var(--sun);color:#10153a;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:inherit;border:1px solid currentColor}
+.note{font-size:13px;opacity:.75;margin:10px 0 0}
+.orrery{min-height:clamp(320px,42vw,520px)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px;justify-content:center}
+.leg span{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.leg i{width:10px;height:10px;border-radius:50%}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.pic{order:-1}.brand{margin-bottom:8px}}
+</style>
+<section class="band hero">
+  <div class="wrap hgrid">
+    <div>
+      <div class="brand"><i></i>Dayversary</div>
+      <p class="today">Today you are <b id="count">—</b> days old</p>
+      <div class="next" id="next"></div>
+      <form class="form" id="f">
+        <label>Your birthdate<input type="date" id="bd" required></label>
+        <button class="btn" type="submit">Save</button>
+        <button class="btn ghost" type="button" id="clr">Forget</button>
+      </form>
+      <p class="note" id="note">Saved only in this browser. Nothing is sent anywhere.</p>
+    </div>
+    <div class="pic">
+      <div class="fig orrery"><svg id="orb" role="img" aria-label="Your position in each planet's year"></svg></div>
+      <div class="leg" id="leg"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.list h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:8px}
+.sub{color:var(--mut);margin:0 0 18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.row .when{font-weight:600}
+.row .when small,.row .what small{display:block;color:var(--mut);font-weight:400;font-size:14px}
+.row .what{font-weight:600}
+.row .dn{font-family:Unbounded;font-size:18px;text-align:right;white-space:nowrap}
+.row.t3{border-color:var(--sun);box-shadow:inset 6px 0 0 var(--sun)}
+.row.t2 .dn{color:var(--hot)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sun);color:#10153a;margin-left:6px;vertical-align:2px}
+.more{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap}
+.more .btn.ghost{color:var(--ink);border-color:var(--line)}
+details{margin-top:40px}
+summary{cursor:pointer;font-family:Unbounded;font-size:20px;min-height:44px;display:flex;align-items:center}
+details .rows{margin-top:12px;opacity:.85}
+.empty{color:var(--mut);padding:20px 0}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.row .what{grid-column:1/-1;grid-row:2}}
+</style>
+<section class="band list">
+  <div class="wrap">
+    <h2>Coming up</h2>
+    <p class="sub">Day 0 is the day you were born. Dates use your local calendar.</p>
+    <div class="chips" id="chips"></div>
+    <ul class="rows" id="up"></ul>
+    <div class="more">
+      <button class="btn ghost" id="moreUp" type="button">Show more</button>
+      <button class="btn" id="ics" type="button">Add to calendar (.ics)</button>
+    </div>
+    <p class="note" id="icsNote" style="color:var(--mut)"></p>
+    <details id="pastBox">
+      <summary>Already happened</summary>
+      <ul class="rows" id="past"></ul>
+    </details>
+  </div>
+</section>
+
+<script>
+{
+const KEY='dayversary.v1', MS=864e5, MAXD=40200;
+const SAMPLE='1993-06-15';
+const PL=[['Mercury',87.969,25,'#c9c2b8'],['Venus',224.701,10,'#f6cf86'],['Mars',686.98,1,'#ff6b4a'],['Jupiter',4332.59,1,'#e3ad74'],['Saturn',10759.22,1,'#f3dc9a'],['Uranus',30688.5,1,'#8fe3ec']];
+const CATS={thousands:'Thousands',sequences:'Sequences',planets:'Planet birthdays'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat();
+const fmt=new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const ord=n=>n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+
+let st={bd:null,cats:{thousands:true,sequences:true,planets:true},nUp:12};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){st.bd=s.bd||null;if(s.cats)st.cats={...st.cats,...s.cats}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({bd:st.bd,cats:st.cats}))}catch(e){}};
+
+const utc=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)};
+const todayUTC=()=>{const t=new Date();return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())};
+const yrs=d=>(d/365.2425).toFixed(1);
+
+function gen(){
+  const out=[];const add=(d,label,cat,tier)=>{if(d>0&&d<=MAXD)out.push({d,label,cat,tier})};
+  add(100,'100 days','thousands',1);add(500,'500 days','thousands',1);
+  for(let d=1000;d<=MAXD;d+=1000)add(d,nf.format(d)+' days','thousands',d%10000==0?3:d%5000==0?2:1);
+  for(const len of[4,5])for(let a=1;a+len-1<=9;a++){
+    let up='',dn='';for(let i=0;i<len;i++){up+=a+i;dn+=a+len-1-i}
+    add(+up,'Counting up: '+up,'sequences',len==5?3:2);
+    add(+dn,'Counting down: '+dn,'sequences',len==5?3:1);
+  }
+  for(let k=1;k<=9;k++){add(1111*k,'All '+k+'s: '+1111*k,'sequences',1);add(11111*k,'All '+k+'s: '+11111*k,'sequences',3)}
+  for(const[name,per,step]of PL)for(let n=step;n*per<=MAXD;n+=step){
+    const t=name=='Saturn'||name=='Uranus'?3:name=='Jupiter'||(name=='Mars'&&n%10==0)?2:1;
+    add(Math.round(n*per),ord(n)+' '+name+' birthday','planets',t);
+  }
+  const m=new Map();
+  for(const x of out){const g=m.get(x.d);if(g){if(!g.labels.includes(x.label))g.labels.push(x.label);g.cats.add(x.cat);g.tier=Math.max(g.tier,x.tier)}else m.set(x.d,{d:x.d,labels:[x.label],cats:new Set([x.cat]),tier:x.tier})}
+  return[...m.values()].sort((a,b)=>a.d-b.d);
+}
+const ALL=gen();
+
+function rowHTML(x,b,now){
+  const date=new Date(b+x.d*MS),diff=x.d-now;
+  const rel=diff==0?'Today!':diff>0?(diff==1?'Tomorrow':'in '+nf.format(diff)+' days'):nf.format(-diff)+' days ago';
+  const tag=x.tier==3?'<span class="tag">Big one</span>':'';
+  return `<li class="row t${x.tier}"><div class="when">${esc(fmt.format(date))}<small>${esc(rel)}</small></div><div class="what">${x.labels.map(esc).join(' · ')}${tag}<small>age ${yrs(x.d)}</small></div><div class="dn">${nf.format(x.d)}</div></li>`;
+}
+
+function render(){
+  const bd=st.bd||SAMPLE;
+  $('bd').value=st.bd||'';
+  const b=utc(bd),now=Math.round((todayUTC()-b)/MS);
+  $('bd').max=new Date(todayUTC()).toISOString().slice(0,10);
+  $('note').textContent=st.bd?'Saved only in this browser. Nothing is sent anywhere.':'Showing a sample birthdate (15 June 1993). Enter yours above.';
+  $('count').textContent=now>=0?nf.format(now):'—';
+
+  $('chips').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="chip" type="button" data-k="${k}" aria-pressed="${!!st.cats[k]}">${v}</button>`).join('');
+  const vis=ALL.filter(x=>[...x.cats].some(c=>st.cats[c]));
+  const up=vis.filter(x=>x.d>=now),past=vis.filter(x=>x.d<now).reverse();
+
+  const nx=$('next');
+  const hit=up.find(x=>x.d==now);
+  if(now<0){nx.className='next';nx.innerHTML='<small>Hmm</small><div class="big">That date is in the future</div>'}
+  else if(hit){nx.className='next party';nx.innerHTML=`<small>Today is a dayversary!</small><div class="big">${hit.labels.map(esc).join(' · ')}</div><p>Day ${nf.format(now)} · go celebrate 🎉</p>`}
+  else if(up.length){
+    const n=up[0],big=up.find(x=>x.tier==3);
+    const d=n.d-now;
+    let h=`<small>Next up, ${d==1?'tomorrow':'in '+nf.format(d)+' days'}</small><div class="big">${n.labels.map(esc).join(' · ')}</div><p>${esc(fmt.format(new Date(b+n.d*MS)))}</p>`;
+    if(big&&big!==n)h+=`<p style="margin-top:10px;opacity:.85">Next big one: <b>${big.labels.map(esc).join(' · ')}</b>, ${esc(fmt.format(new Date(b+big.d*MS)))} (in ${nf.format(big.d-now)} days)</p>`;
+    nx.className='next';nx.innerHTML=h;
+  }else{nx.className='next';nx.innerHTML='<small>Nothing left in range</small><div class="big">Pick a category below</div>'}
+
+  $('up').innerHTML=up.length?up.slice(0,st.nUp).map(x=>rowHTML(x,b,now)).join(''):'<li class="empty">Turn on a category to see dayversaries.</li>';
+  $('moreUp').hidden=up.length<=st.nUp;
+  $('past').innerHTML=past.length?past.map(x=>rowHTML(x,b,now)).join(''):'<li class="empty">None yet.</li>';
+  $('pastBox').querySelector('summary').textContent=`Already happened (${past.length})`;
+  drawOrb();
+}
+
+const orb=$('orb');
+function drawOrb(){
+  const W=orb.clientWidth,H=orb.clientHeight;if(!W||!H)return;
+  const b=utc(st.bd||SAMPLE),now=Math.max(0,(todayUTC()-b)/MS);
+  const cx=W/2,cy=H/2,R=Math.min(W,H)/2-16,r0=R*.2,stepR=(R-r0)/(PL.length-1);
+  let s=`<defs><radialGradient id="sg"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#ffd23f"/><stop offset="1" stop-color="#ffb21f"/></radialGradient></defs>`;
+  s+=`<circle cx="${cx}" cy="${cy}" r="${r0*.55}" fill="#ffd23f" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="${r0*.38}" fill="url(#sg)"/>`;
+  PL.forEach(([n,per,,col],i)=>{
+    const r=r0+i*stepR,f=(now/per)%1,a=f*2*Math.PI-Math.PI/2;
+    const x=cx+r*Math.cos(a),y=cy+r*Math.sin(a),pr=Math.max(4,Math.min(11,R*.02+i*.9));
+    const large=f>.5?1:0,ex=cx+r*Math.cos(a),ey=cy+r*Math.sin(a);
+    s+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-opacity=".22"/>`;
+    if(f>.002)s+=`<path d="M${cx} ${cy-r} A${r} ${r} 0 ${large} 1 ${ex} ${ey}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linecap="round" opacity=".9"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="${pr+3}" fill="#0b1040" opacity=".35"/><circle cx="${x}" cy="${y}" r="${pr}" fill="${col}"><title>${n}</title></circle>`;
+  });
+  orb.innerHTML=s;
+  $('leg').innerHTML=PL.map(([n,per,,col])=>{const y=Math.floor(now/per),p=Math.floor((now/per%1)*100);return`<span><i style="background:${col}"></i>${n}: age ${y}, ${p}%</span>`}).join('');
+}
+const ro=new ResizeObserver(drawOrb);ro.observe(orb);
+
+function ics(){
+  if(!st.bd)return'';
+  const b=utc(st.bd),now=Math.round((todayUTC()-b)/MS);
+  const ds=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,'');
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const ev=ALL.filter(x=>x.d>=now&&[...x.cats].some(c=>st.cats[c])).slice(0,150).map(x=>{const t=b+x.d*MS;
+    return['BEGIN:VEVENT','UID:dv-'+st.bd+'-'+x.d+'@dayversary','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ds(t),'DTEND;VALUE=DATE:'+ds(t+MS),'SUMMARY:Dayversary: '+x.labels.join(' / ').replace(/[,;]/g,' '),'DESCRIPTION:Day '+x.d+' of your life','END:VEVENT'].join('\r\n')});
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dayversary//EN',...ev,'END:VCALENDAR'].join('\r\n');
+}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('bd').value;if(!v)return;st.bd=v;st.nUp=12;save();render()});
+$('clr').addEventListener('click',()=>{st.bd=null;try{localStorage.removeItem(KEY)}catch(e){}render()});
+$('chips').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;st.cats[c.dataset.k]=!st.cats[c.dataset.k];save();render()});
+$('moreUp').addEventListener('click',()=>{st.nUp+=24;render()});
+$('ics').addEventListener('click',()=>{
+  const n=$('icsNote');if(!st.bd){n.textContent='Save your birthdate first.';return}
+  try{const u=URL.createObjectURL(new Blob([ics()],{type:'text/calendar'}));const a=document.createElement('a');a.href=u;a.download='dayversaries.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);n.textContent='If no download started, this preview blocks downloads. It works once the page is on your own site.'}
+  catch(e){n.textContent='Downloads are blocked here. It works once the page is on your own site.'}
+});
+window.addEventListener('focus',render);
+render();
+}
+</script>
+</body>
+</html>
