@@ -31,6 +31,7 @@ const S = {
     celebrate: 'Day {n} · go celebrate 🎉',
     nothingLeft: 'Nothing left in range',
     pickCat: 'Turn on a category below',
+    past100: 'Past 100 years. Impressive!',
     today: 'Today!',
     tomorrow: 'tomorrow',
     yesterday: 'yesterday',
@@ -139,6 +140,7 @@ const S = {
     celebrate: 'Dia {n} · vai celebrar 🎉',
     nothingLeft: 'Não há mais nenhum',
     pickCat: 'Liga uma categoria abaixo',
+    past100: 'Mais de 100 anos. Impressionante!',
     today: 'Hoje!',
     tomorrow: 'amanhã',
     yesterday: 'ontem',
@@ -233,7 +235,8 @@ export function makeI18n(lang) {
   const df = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const pr = new Intl.PluralRules(locale);
   const ordRules = new Intl.PluralRules(locale, { type: 'ordinal' });
-  const dateLong = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  // pt-PT turns a short month into 15/01/2027, so Portuguese uses the long month name.
+  const dateLong = new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: lang === 'pt' ? 'long' : 'short', year: 'numeric', timeZone: 'UTC' });
   const dateFull = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   const EN_ORD = { one: 'st', two: 'nd', few: 'rd', other: 'th' };
 
@@ -247,6 +250,7 @@ export function makeI18n(lang) {
   const dec = n => df.format(n);
   const ord = n => (lang === 'pt' ? `${n}.º` : n + EN_ORD[ordRules.select(n)]);
   const planet = id => dict.planet[id];
+  const planetLine = id => dict.x_planet[id];
 
   const rel = diff => {
     if (diff === 0) return t('today');
@@ -291,7 +295,7 @@ export function makeI18n(lang) {
   const alignHead = id => fill(dict.x_alignHead, { label: dict['align_' + id], day: num(ALIGN[id].day), age: dec(ALIGN[id].day / 365.2425) });
 
   return {
-    lang, locale, t, num, dec, ord, planet, rel, label, labels, what, explain, alignText, alignHead,
+    lang, locale, t, num, dec, ord, planet, planetLine, rel, label, labels, what, explain, alignText, alignHead,
     date: ts => dateLong.format(ts),
     dateFull: ts => dateFull.format(ts),
   };
